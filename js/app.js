@@ -1,17 +1,22 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129153523";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129153523";
-import { lookupIsbn, translateWord } from "./api.js?v=20261129153523";
-import { createStore, demoStore } from "./store.js?v=20261129153523";
-import { createFlow } from "./flow.js?v=20261129153523";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129153523";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129154140";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129154140";
+import { lookupIsbn, translateWord } from "./api.js?v=20261129154140";
+import { createStore, demoStore } from "./store.js?v=20261129154140";
+import { createFlow } from "./flow.js?v=20261129154140";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129154140";
 
-const APP_VERSION = "20261129153523";
+const APP_VERSION = "20261129154140";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
   try { if (sessionStorage.getItem("reloadedFor") === j.v) return; sessionStorage.setItem("reloadedFor", j.v); } catch { return; }
-  location.reload();
+  // GitHub Pages 讓瀏覽器暫存首頁 10 分鐘，單純重新整理在 Safari 可能還是拿到舊首頁；加上版本參數強制取新的
+  const u = new URL(location.href); u.searchParams.set("v", j.v); location.replace(u.href);
 }).catch(() => {});
+// 換版用的參數載入後就從網址拿掉，保留 #demo 等錨點
+if (new URLSearchParams(location.search).has("v")) {
+  const u = new URL(location.href); u.searchParams.delete("v"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+}
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
