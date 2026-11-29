@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129152958";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129152958";
-import { lookupIsbn, translateWord } from "./api.js?v=20261129152958";
-import { createStore, demoStore } from "./store.js?v=20261129152958";
-import { createFlow } from "./flow.js?v=20261129152958";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129152958";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129153523";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129153523";
+import { lookupIsbn, translateWord } from "./api.js?v=20261129153523";
+import { createStore, demoStore } from "./store.js?v=20261129153523";
+import { createFlow } from "./flow.js?v=20261129153523";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129153523";
 
-const APP_VERSION = "20261129152958";
+const APP_VERSION = "20261129153523";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -209,13 +209,15 @@ function noteBody(n, limit, q = "", mark = esc) {
   return `<p>${mark(shown)}</p>${btn}`;
 }
 
-/* 筆記清單：超過 show 則時只列前 show 則，其餘收進「顯示其他 N 則」 */
+/* 筆記清單：超過 show 則時只列前 show 則，其餘收進可展開的區塊「顯示其他 N 則」 */
 function noteList(items, show, key, item, all = false) {
-  const open = all || S.openLists.has(key) || items.length <= show;
-  const list = open ? items : items.slice(0, show);
-  const btn = items.length > show && !all
-    ? `<button type="button" class="more more-list" data-list-toggle="${key}" aria-expanded="${open}">${open ? "收合" : `顯示其他 ${items.length - show} 則`}</button>` : "";
-  return { html: list.map(item).join(""), btn };
+  if (all || items.length <= show) return { html: items.map(item).join(""), extra: "", btn: "" };
+  const open = S.openLists.has(key), rest = items.length - show;
+  return {
+    html: items.slice(0, show).map(item).join(""),
+    extra: `<div class="note-extra${open ? " open" : ""}" data-extra="${key}"${open ? "" : " inert"}><ul class="notes">${items.slice(show).map(item).join("")}</ul></div>`,
+    btn: `<button type="button" class="more more-list" data-list-toggle="${key}" data-rest="${rest}" aria-expanded="${open}">${open ? "收合" : `顯示其他 ${rest} 則`}</button>`,
+  };
 }
 
 function renderDetail() {
@@ -268,7 +270,7 @@ function renderDetail() {
       </div>
     </form>
     ${(() => { const nl = noteList((b.notes || []).slice().reverse(), NOTE_SHOW.shelf, `shelf:list:${b.id}`, n => `<li class="note"><header>${n.page ? `<span class="pg">p.${esc(n.page)}</span>` : ""}<span>${esc(n.at)}</span></header>${noteBody(n, NOTE_CLIP.shelf)}<button class="btn-round icon-btn del" data-del-note="${n.id}" aria-label="刪除這則筆記">${icon("x")}</button></li>`);
-      return `<ul class="notes">${nl.html || '<li class="empty-line">還沒有筆記。</li>'}</ul>${nl.btn}`; })()}
+      return `<ul class="notes">${nl.html || '<li class="empty-line">還沒有筆記。</li>'}</ul>${nl.extra}${nl.btn}`; })()}
   </div>`;
   if (sameBook) {
     if (draft) $("#nText").value = draft;
@@ -613,7 +615,7 @@ function renderNotes() {
       ${(() => { const nl = noteList(notes.slice().sort((x, y) => (+y.page || 0) - (+x.page || 0) || y.at.localeCompare(x.at)), show, `notes:list:${b.id}`, n => `
         <li class="note"><header>${n.page ? `<span class="pg">p.${esc(n.page)}</span>` : ""}<span>${esc(n.at)}</span></header>${noteBody(n, NOTE_CLIP.notes, q, hl)}
         <button class="btn-round icon-btn del" data-del-note="${n.id}" data-note-book="${b.id}" aria-label="刪除這則筆記">${icon("x")}</button></li>`, !!q);
-        return `<ul class="notes">${nl.html}</ul>${nl.btn}`; })()}
+        return `<ul class="notes">${nl.html}</ul>${nl.extra}${nl.btn}`; })()}
     </article>`).join("")
     || (q ? `<div class="empty-box"><b>找不到符合「${esc(q)}」的筆記</b></div>` : `<div class="empty-box"><b>還沒有筆記</b>在書櫃點一本書，就可以開始寫。</div>`);
 }
@@ -677,53 +679,50 @@ function confirmBox(title, body, ok = "移除") {
 }
 
 /* ───────── 筆記展開／收合的動效 ─────────
- * 「顯示其他 N 則」：畫面轉場（View Transitions），筆記與下方內容平順地被推開或收回；不支援的瀏覽器直接切換。
- * 「展開全文」：該則筆記的高度平順變化。系統開啟「減少動態效果」時都直接切換。 */
+ * 「顯示其他 N 則」：多出來的筆記像抽屜一樣滑開並淡入，收合時往上收起，按鈕留在原本的螢幕位置。
+ * 「展開全文」：該則筆記的高度平順變化。按鈕文字換掉時淡入。系統開啟「減少動態效果」時都直接切換。 */
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const rerenderNotes = () => (S.view === "notes" ? renderNotes() : renderDetail());
-// 只替畫面附近的元素命名，轉場時才會各自移動；結束後清掉，平常不影響效能
-function nameForTransition(on) {
-  const root = $(S.view === "notes" ? "#vNotes" : "#vShelf"), H = innerHeight;
-  const near = el => { const r = el.getBoundingClientRect(); return r.bottom > -H * .5 && r.top < H * 1.5; };
-  const tag = (sel, key) => root.querySelectorAll(sel).forEach((el, i) => { el.style.viewTransitionName = on && near(el) ? `vt-${key(el, i)}` : ""; });
-  tag(".note", el => "n-" + (el.querySelector("[data-del-note]")?.dataset.delNote || "x"));
-  tag(".nbook", el => "b-" + el.querySelector("[data-open]")?.dataset.open);
-  tag(".more-list", el => "m-" + el.dataset.listToggle.replace(/[^\w-]/g, "_"));
-  tag(".detail .card", (el, i) => "c-" + i);
-  $(".top").style.viewTransitionName = on ? "vt-top" : "";   // 固定的導覽列要留在最上層，不被移動中的卡片蓋住
-}
+const fadeIn = el => { if (el && !reduceMotion.matches) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }); };
 function toggleNoteList(id) {
-  const sel = `[data-list-toggle="${id}"]`, before = document.querySelector(sel)?.getBoundingClientRect().top;
-  const update = () => {
-    S.openLists.has(id) ? S.openLists.delete(id) : S.openLists.add(id);
-    rerenderNotes();
-    const btn = document.querySelector(sel);
-    if (btn && before != null) {                       // 收合時讓按鈕留在原本的螢幕位置
-      const d = btn.getBoundingClientRect().top - before;
-      if (d < 0) scrollBy(0, d);
-    }
-    btn?.focus({ preventScroll: true });
+  const btn = document.querySelector(`[data-list-toggle="${id}"]`), box = document.querySelector(`[data-extra="${id}"]`);
+  if (!btn || !box) return;
+  const open = !S.openLists.has(id);
+  open ? S.openLists.add(id) : S.openLists.delete(id);
+  btn.textContent = open ? "收合" : `顯示其他 ${btn.dataset.rest} 則`;
+  btn.setAttribute("aria-expanded", open); fadeIn(btn);
+  box.inert = !open;
+  if (open) { box.classList.add("open"); return; }
+  // 收合：抽屜高度變小時同步往上捲同樣的距離，按鈕就會停在原地
+  const y0 = scrollY, h0 = box.getBoundingClientRect().height, top0 = btn.getBoundingClientRect().top;
+  box.classList.remove("open");
+  if (reduceMotion.matches) { const d = btn.getBoundingClientRect().top - top0; if (d) scrollBy(0, d); return; }
+  const t0 = performance.now();
+  const follow = now => {
+    const shrunk = h0 - box.getBoundingClientRect().height;
+    scrollTo(0, Math.max(0, y0 - shrunk));
+    if (now - t0 < 420) requestAnimationFrame(follow);
   };
-  if (reduceMotion.matches || !document.startViewTransition) return update();
-  nameForTransition(true);
-  const vt = document.startViewTransition(() => { update(); nameForTransition(true); });
-  vt.finished.finally(() => nameForTransition(false));
+  requestAnimationFrame(follow);
 }
 function toggleFullNote(id) {
   const sel = `[data-note-toggle="${id}"]`;
   const oldP = document.querySelector(sel)?.previousElementSibling;
   const from = oldP?.getBoundingClientRect().height, fullHTML = oldP?.innerHTML;
   const closing = S.openNotes.has(id);
-  S.openNotes.has(id) ? S.openNotes.delete(id) : S.openNotes.add(id);
+  closing ? S.openNotes.delete(id) : S.openNotes.add(id);
   rerenderNotes();
   const btn = document.querySelector(sel), p = btn?.previousElementSibling;
-  btn?.focus({ preventScroll: true });
+  btn?.focus({ preventScroll: true }); fadeIn(btn);
   if (!p || from == null || reduceMotion.matches) return;
   const to = p.getBoundingClientRect().height, shortHTML = p.innerHTML;
   if (closing) p.innerHTML = fullHTML;                  // 收合時先保留全文，高度收完再換成摘要
   p.style.overflow = "hidden";
   p.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: closing ? 220 : 240, easing: "cubic-bezier(.2, .7, .2, 1)" })
-    .finished.finally(() => { if (closing) p.innerHTML = shortHTML; p.style.overflow = ""; });
+    .finished.finally(() => {
+      if (closing) { p.innerHTML = shortHTML; fadeIn(p); }   // 換回摘要時淡入，避免文字硬切
+      p.style.overflow = "";
+    });
 }
 
 /* ───────── 全域點擊 ───────── */

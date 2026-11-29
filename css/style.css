@@ -500,10 +500,9 @@ input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 3
 }
 @keyframes popFull { from { opacity: 0; transform: translateY(16px); } }
 
-/* 筆記「顯示其他 N 則」的畫面轉場：只移動有命名的元素，其餘直接切換 */
-::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-::view-transition-group(*) { animation-duration: .3s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
-::view-transition-old(*), ::view-transition-new(*) { animation-duration: .22s; }
-::view-transition-group(vt-top) { z-index: 100; animation: none; }
-::view-transition-old(vt-top) { display: none; }
-::view-transition-new(vt-top) { animation: none; }
+/* 筆記「顯示其他 N 則」：抽屜式滑開＋淡入 */
+.note-extra { display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: 0;
+  transition: grid-template-rows .26s cubic-bezier(.2, .7, .2, 1), opacity .2s ease, margin-top .26s cubic-bezier(.2, .7, .2, 1); }
+.note-extra > .notes { min-height: 0; overflow: hidden; margin: -6px; padding: 6px; }   /* 留空間給內陰影，不被裁掉 */
+.note-extra.open { grid-template-rows: 1fr; opacity: 1; margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .note-extra { transition: none; } }
