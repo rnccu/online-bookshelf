@@ -1,6 +1,6 @@
 // 外部 API：書籍資料（Google Books + Open Library）與英文單字翻譯
-import { googleBooksApiKey, translation } from "./config.js?v=20261129151729";
-import { parseDewey, guessDewey } from "./dewey.js?v=20261129151729";
+import { googleBooksApiKey, translation } from "./config.js?v=20261129152958";
+import { parseDewey, guessDewey } from "./dewey.js?v=20261129152958";
 
 const getJson = async (url, opts) => {
   const r = await fetch(url, opts);

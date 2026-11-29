@@ -499,3 +499,11 @@ input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 3
   dialog.sheet.confirm, dialog.sheet.review { box-shadow: var(--raise-lg); }
 }
 @keyframes popFull { from { opacity: 0; transform: translateY(16px); } }
+
+/* 筆記「顯示其他 N 則」的畫面轉場：只移動有命名的元素，其餘直接切換 */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(*) { animation-duration: .3s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: .22s; }
+::view-transition-group(vt-top) { z-index: 100; animation: none; }
+::view-transition-old(vt-top) { display: none; }
+::view-transition-new(vt-top) { animation: none; }

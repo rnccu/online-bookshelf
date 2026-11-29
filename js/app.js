@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129151729";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129151729";
-import { lookupIsbn, translateWord } from "./api.js?v=20261129151729";
-import { createStore, demoStore } from "./store.js?v=20261129151729";
-import { createFlow } from "./flow.js?v=20261129151729";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129151729";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129152958";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129152958";
+import { lookupIsbn, translateWord } from "./api.js?v=20261129152958";
+import { createStore, demoStore } from "./store.js?v=20261129152958";
+import { createFlow } from "./flow.js?v=20261129152958";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129152958";
 
-const APP_VERSION = "20261129151729";
+const APP_VERSION = "20261129152958";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -676,24 +676,62 @@ function confirmBox(title, body, ok = "移除") {
   return new Promise(res => d.addEventListener("close", () => res(d.returnValue === "yes"), { once: true }));
 }
 
+/* ───────── 筆記展開／收合的動效 ─────────
+ * 「顯示其他 N 則」：畫面轉場（View Transitions），筆記與下方內容平順地被推開或收回；不支援的瀏覽器直接切換。
+ * 「展開全文」：該則筆記的高度平順變化。系統開啟「減少動態效果」時都直接切換。 */
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const rerenderNotes = () => (S.view === "notes" ? renderNotes() : renderDetail());
+// 只替畫面附近的元素命名，轉場時才會各自移動；結束後清掉，平常不影響效能
+function nameForTransition(on) {
+  const root = $(S.view === "notes" ? "#vNotes" : "#vShelf"), H = innerHeight;
+  const near = el => { const r = el.getBoundingClientRect(); return r.bottom > -H * .5 && r.top < H * 1.5; };
+  const tag = (sel, key) => root.querySelectorAll(sel).forEach((el, i) => { el.style.viewTransitionName = on && near(el) ? `vt-${key(el, i)}` : ""; });
+  tag(".note", el => "n-" + (el.querySelector("[data-del-note]")?.dataset.delNote || "x"));
+  tag(".nbook", el => "b-" + el.querySelector("[data-open]")?.dataset.open);
+  tag(".more-list", el => "m-" + el.dataset.listToggle.replace(/[^\w-]/g, "_"));
+  tag(".detail .card", (el, i) => "c-" + i);
+  $(".top").style.viewTransitionName = on ? "vt-top" : "";   // 固定的導覽列要留在最上層，不被移動中的卡片蓋住
+}
+function toggleNoteList(id) {
+  const sel = `[data-list-toggle="${id}"]`, before = document.querySelector(sel)?.getBoundingClientRect().top;
+  const update = () => {
+    S.openLists.has(id) ? S.openLists.delete(id) : S.openLists.add(id);
+    rerenderNotes();
+    const btn = document.querySelector(sel);
+    if (btn && before != null) {                       // 收合時讓按鈕留在原本的螢幕位置
+      const d = btn.getBoundingClientRect().top - before;
+      if (d < 0) scrollBy(0, d);
+    }
+    btn?.focus({ preventScroll: true });
+  };
+  if (reduceMotion.matches || !document.startViewTransition) return update();
+  nameForTransition(true);
+  const vt = document.startViewTransition(() => { update(); nameForTransition(true); });
+  vt.finished.finally(() => nameForTransition(false));
+}
+function toggleFullNote(id) {
+  const sel = `[data-note-toggle="${id}"]`;
+  const oldP = document.querySelector(sel)?.previousElementSibling;
+  const from = oldP?.getBoundingClientRect().height, fullHTML = oldP?.innerHTML;
+  const closing = S.openNotes.has(id);
+  S.openNotes.has(id) ? S.openNotes.delete(id) : S.openNotes.add(id);
+  rerenderNotes();
+  const btn = document.querySelector(sel), p = btn?.previousElementSibling;
+  btn?.focus({ preventScroll: true });
+  if (!p || from == null || reduceMotion.matches) return;
+  const to = p.getBoundingClientRect().height, shortHTML = p.innerHTML;
+  if (closing) p.innerHTML = fullHTML;                  // 收合時先保留全文，高度收完再換成摘要
+  p.style.overflow = "hidden";
+  p.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: closing ? 220 : 240, easing: "cubic-bezier(.2, .7, .2, 1)" })
+    .finished.finally(() => { if (closing) p.innerHTML = shortHTML; p.style.overflow = ""; });
+}
+
 /* ───────── 全域點擊 ───────── */
 document.addEventListener("click", async e => {
   const tg = e.target.closest("[data-note-toggle]");
-  if (tg) {
-    const id = tg.dataset.noteToggle;
-    S.openNotes.has(id) ? S.openNotes.delete(id) : S.openNotes.add(id);
-    if (S.view === "notes") renderNotes(); else renderDetail();
-    document.querySelector(`[data-note-toggle="${id}"]`)?.focus({ preventScroll: true });
-    return;
-  }
+  if (tg) { toggleFullNote(tg.dataset.noteToggle); return; }
   const lt = e.target.closest("[data-list-toggle]");
-  if (lt) {
-    const id = lt.dataset.listToggle;
-    S.openLists.has(id) ? S.openLists.delete(id) : S.openLists.add(id);
-    if (S.view === "notes") renderNotes(); else renderDetail();
-    document.querySelector(`[data-list-toggle="${id}"]`)?.focus({ preventScroll: true });
-    return;
-  }
+  if (lt) { toggleNoteList(lt.dataset.listToggle); return; }
   const gs = e.target.closest("[data-g-switch]");
   if (gs) { S.group = gs.dataset.gSwitch; S.filter = "all"; renderToolbar(); renderShelf(true); return; }
   const t = e.target.closest("[data-act],[data-del-note],[data-del-word],[data-step],[data-status],[data-audio],[data-view],[data-open]");
