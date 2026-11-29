@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129151219";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129151219";
-import { lookupIsbn, translateWord } from "./api.js?v=20261129151219";
-import { createStore, demoStore } from "./store.js?v=20261129151219";
-import { createFlow } from "./flow.js?v=20261129151219";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129151219";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129151729";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129151729";
+import { lookupIsbn, translateWord } from "./api.js?v=20261129151729";
+import { createStore, demoStore } from "./store.js?v=20261129151729";
+import { createFlow } from "./flow.js?v=20261129151729";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129151729";
 
-const APP_VERSION = "20261129151219";
+const APP_VERSION = "20261129151729";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -222,7 +222,7 @@ function renderDetail() {
   const el = $("#detail"), b = book(S.selId);
   if (gated() || !b || !visible().includes(b)) { el.innerHTML = ""; return; }
   // 正在輸入時（筆記草稿、查詢中的單字）不要整塊重繪
-  const draft = $("#nText")?.value, wDraft = $("#wIn")?.value, sameBook = el.dataset.id === b.id;
+  const draft = $("#nText")?.value, wDraft = $("#wIn")?.value, curDraft = $("#cur")?.value, curAll = (c => c && document.activeElement === c && c.value && c.selectionStart === 0 && c.selectionEnd === c.value.length)($("#cur")), sameBook = el.dataset.id === b.id;
   const focusId = el.contains(document.activeElement) ? document.activeElement.id : "";
   el.dataset.id = b.id;
   const ws = S.words.filter(w => w.bookId === b.id);
@@ -273,11 +273,12 @@ function renderDetail() {
   if (sameBook) {
     if (draft) $("#nText").value = draft;
     if (wDraft && $("#wIn")) $("#wIn").value = wDraft;
-    if (focusId === "cur" && progVal != null) $("#cur").value = progVal;
+    if (focusId === "cur" && curDraft != null) $("#cur").value = curDraft;   // 輸入到一半的頁數不要被重繪蓋掉
     const f = focusId && document.getElementById(focusId);
     if (f) {                                   // 重繪後把游標放回原位（不要觸發「點一下全選」）
       restoringFocus = true; f.focus({ preventScroll: true }); restoringFocus = false;
-      if (f.type === "text" || f.tagName === "TEXTAREA") { const n = f.value.length; f.setSelectionRange(n, n); }
+      if (f.id === "cur" && curAll) f.select();
+      else if (f.type === "text" || f.tagName === "TEXTAREA") { const n = f.value.length; f.setSelectionRange(n, n); }
     }
   }
   if (S.wordMsg?.bookId === b.id) showWord(S.wordMsg.word);
@@ -289,7 +290,16 @@ function renderDetail() {
   };
   $("#fWord")?.addEventListener("submit", e => { e.preventDefault(); lookupWord(b); });
   const cur = $("#cur");
-  cur.addEventListener("input", () => queueProgress(b.id, +cur.value, false));
+  // 輸入頁數時圓環先不動，按 Enter 或離開欄位才確認；空白則還原
+  const commitCur = () => {
+    if (cur.value.trim() === "") { cur.value = progVal ?? b.current ?? 0; return; }
+    queueProgress(b.id, +cur.value);
+  };
+  cur.addEventListener("change", commitCur);
+  cur.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); commitCur(); cur.select(); }
+    else if (e.key === "Escape") { cur.value = progVal ?? b.current ?? 0; cur.select(); }
+  });
 }
 
 // 進度：連按 +/− 時只在停手後寫一次
