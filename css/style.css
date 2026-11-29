@@ -263,7 +263,10 @@ label.lab { display: grid; gap: 8px; font-size: 13px; color: var(--mute); font-w
 .note .more { position: relative; margin-top: 4px; padding: 2px 0; border: 0; background: none; font: 700 13px/1.6 var(--sans); color: var(--accent-ink, var(--accent)); cursor: pointer; }
 .note .more::after { content: ""; position: absolute; inset: -12px -10px; }
 .note .more:hover { text-decoration: underline; text-underline-offset: 3px; }
-.note .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.more-list { display: block; position: relative; margin: 14px 0 0 4px; padding: 2px 0; border: 0; background: none; font: 700 13px/1.6 var(--sans); color: var(--accent-ink, var(--accent)); cursor: pointer; min-height: 32px; }
+.more-list::after { content: ""; position: absolute; inset: -8px -10px; }
+.more-list:hover { text-decoration: underline; text-underline-offset: 3px; }
+.more-list:focus-visible, .note .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .cls-hint { margin-top: -10px; }
 .note .del { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .2s; box-shadow: none; background: transparent; }
 .note:hover .del, .note .del:focus-visible { opacity: 1; }

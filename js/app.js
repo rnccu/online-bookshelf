@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261128015136";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261128015136";
-import { lookupIsbn, translateWord } from "./api.js?v=20261128015136";
-import { createStore, demoStore } from "./store.js?v=20261128015136";
-import { createFlow } from "./flow.js?v=20261128015136";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261128015136";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129151219";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129151219";
+import { lookupIsbn, translateWord } from "./api.js?v=20261129151219";
+import { createStore, demoStore } from "./store.js?v=20261129151219";
+import { createFlow } from "./flow.js?v=20261129151219";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129151219";
 
-const APP_VERSION = "20261128015136";
+const APP_VERSION = "20261129151219";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -28,8 +28,10 @@ const deweyName = m => (m == null ? "未分類" : DEWEY.find(d => d.c === m)?.na
 const pal = b => [...subjectColors(b), "#fff"];
 // 筆記摺疊：超過這個字數就收起來
 const NOTE_CLIP = { shelf: 30, notes: 50 };
+// 筆記則數：書櫃顯示最新 3 則；筆記頁超過 5 本書時每本顯示 1 則，5 本以下顯示 3 則
+const NOTE_SHOW = { shelf: 3, notesMany: 1, notesFew: 3, manyBooks: 5 };
 
-const S = { ready: false, books: [], words: [], selId: null, group: null, filter: "all", openNotes: new Set(), wFilter: "all", auth: null, view: "shelf", wordMsg: null, sig: "" };
+const S = { ready: false, books: [], words: [], selId: null, group: null, filter: "all", openNotes: new Set(), openLists: new Set(), wFilter: "all", auth: null, view: "shelf", wordMsg: null, sig: "" };
 let store = null;
 
 /* ───────── 提示 ───────── */
@@ -207,6 +209,15 @@ function noteBody(n, limit, q = "", mark = esc) {
   return `<p>${mark(shown)}</p>${btn}`;
 }
 
+/* 筆記清單：超過 show 則時只列前 show 則，其餘收進「顯示其他 N 則」 */
+function noteList(items, show, key, item, all = false) {
+  const open = all || S.openLists.has(key) || items.length <= show;
+  const list = open ? items : items.slice(0, show);
+  const btn = items.length > show && !all
+    ? `<button type="button" class="more more-list" data-list-toggle="${key}" aria-expanded="${open}">${open ? "收合" : `顯示其他 ${items.length - show} 則`}</button>` : "";
+  return { html: list.map(item).join(""), btn };
+}
+
 function renderDetail() {
   const el = $("#detail"), b = book(S.selId);
   if (gated() || !b || !visible().includes(b)) { el.innerHTML = ""; return; }
@@ -256,7 +267,8 @@ function renderDetail() {
         <button class="btn accent">加入筆記</button>
       </div>
     </form>
-    <ul class="notes">${(b.notes || []).slice().reverse().map(n => `<li class="note"><header>${n.page ? `<span class="pg">p.${esc(n.page)}</span>` : ""}<span>${esc(n.at)}</span></header>${noteBody(n, NOTE_CLIP.shelf)}<button class="btn-round icon-btn del" data-del-note="${n.id}" aria-label="刪除這則筆記">${icon("x")}</button></li>`).join("") || '<li class="empty-line">還沒有筆記。</li>'}</ul>
+    ${(() => { const nl = noteList((b.notes || []).slice().reverse(), NOTE_SHOW.shelf, `shelf:list:${b.id}`, n => `<li class="note"><header>${n.page ? `<span class="pg">p.${esc(n.page)}</span>` : ""}<span>${esc(n.at)}</span></header>${noteBody(n, NOTE_CLIP.shelf)}<button class="btn-round icon-btn del" data-del-note="${n.id}" aria-label="刪除這則筆記">${icon("x")}</button></li>`);
+      return `<ul class="notes">${nl.html || '<li class="empty-line">還沒有筆記。</li>'}</ul>${nl.btn}`; })()}
   </div>`;
   if (sameBook) {
     if (draft) $("#nText").value = draft;
@@ -580,6 +592,7 @@ function renderNotes() {
   }).filter(g => g.notes.length).sort((x, y) => y.last.localeCompare(x.last));
   const total = S.books.reduce((n, b) => n + (b.notes || []).length, 0);
   $("#nCount").textContent = total ? `${total} 則筆記・${S.books.filter(b => (b.notes || []).length).length} 本書` : "";
+  const show = groups.length > NOTE_SHOW.manyBooks ? NOTE_SHOW.notesMany : NOTE_SHOW.notesFew;   // 搜尋時列出所有符合的筆記
   if (gated()) { $("#nList").innerHTML = `<div class="empty-box"><b>登入後就能看到你的筆記</b></div>`; return; }
   $("#nList").innerHTML = groups.map(({ b, notes }) => `
     <article class="nbook">
@@ -587,9 +600,10 @@ function renderNotes() {
         <div class="tt"><h2>${hl(b.title)}</h2><p>${hl(b.author || "")}${b.author ? "・" : ""}${(b.notes || []).length} 則筆記</p></div>
         <button class="btn btn-sm" data-open="${b.id}">寫筆記</button>
       </header>
-      <ul class="notes">${notes.slice().sort((x, y) => (+y.page || 0) - (+x.page || 0) || y.at.localeCompare(x.at)).map(n => `
+      ${(() => { const nl = noteList(notes.slice().sort((x, y) => (+y.page || 0) - (+x.page || 0) || y.at.localeCompare(x.at)), show, `notes:list:${b.id}`, n => `
         <li class="note"><header>${n.page ? `<span class="pg">p.${esc(n.page)}</span>` : ""}<span>${esc(n.at)}</span></header>${noteBody(n, NOTE_CLIP.notes, q, hl)}
-        <button class="btn-round icon-btn del" data-del-note="${n.id}" data-note-book="${b.id}" aria-label="刪除這則筆記">${icon("x")}</button></li>`).join("")}</ul>
+        <button class="btn-round icon-btn del" data-del-note="${n.id}" data-note-book="${b.id}" aria-label="刪除這則筆記">${icon("x")}</button></li>`, !!q);
+        return `<ul class="notes">${nl.html}</ul>${nl.btn}`; })()}
     </article>`).join("")
     || (q ? `<div class="empty-box"><b>找不到符合「${esc(q)}」的筆記</b></div>` : `<div class="empty-box"><b>還沒有筆記</b>在書櫃點一本書，就可以開始寫。</div>`);
 }
@@ -660,6 +674,14 @@ document.addEventListener("click", async e => {
     S.openNotes.has(id) ? S.openNotes.delete(id) : S.openNotes.add(id);
     if (S.view === "notes") renderNotes(); else renderDetail();
     document.querySelector(`[data-note-toggle="${id}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  const lt = e.target.closest("[data-list-toggle]");
+  if (lt) {
+    const id = lt.dataset.listToggle;
+    S.openLists.has(id) ? S.openLists.delete(id) : S.openLists.add(id);
+    if (S.view === "notes") renderNotes(); else renderDetail();
+    document.querySelector(`[data-list-toggle="${id}"]`)?.focus({ preventScroll: true });
     return;
   }
   const gs = e.target.closest("[data-g-switch]");
