@@ -506,3 +506,17 @@ input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 3
 .note-extra > .notes { min-height: 0; overflow: hidden; margin: -6px; padding: 6px; }   /* 留空間給內陰影，不被裁掉 */
 .note-extra.open { grid-template-rows: 1fr; opacity: 1; margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .note-extra { transition: none; } }
+
+/* 掃描 ISBN 條碼 */
+#lookup { flex: none; min-width: 7.2em; justify-content: center; }
+dialog.scan { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d0f12; color: #fff; overflow: hidden; }
+dialog.scan::backdrop { background: #0d0f12; }
+dialog.scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-frame { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.scan-frame i { width: min(78vw, 360px); aspect-ratio: 2 / 1; border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); outline: 2px solid rgba(255, 255, 255, .9); position: relative; }
+.scan-frame i::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; height: 2px; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: scanline 1.6s ease-in-out infinite alternate; }
+@keyframes scanline { from { transform: translateY(-38px); } to { transform: translateY(38px); } }
+.scan-ui { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 16px; justify-items: center; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
+.scan-hint { margin: 0; text-align: center; font-size: 16px; line-height: 1.6; max-width: 26em; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.scan-cancel { min-width: 140px; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .scan-frame i::after { animation: none; } }

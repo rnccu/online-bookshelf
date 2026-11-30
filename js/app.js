@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261129154140";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261129154140";
-import { lookupIsbn, translateWord } from "./api.js?v=20261129154140";
-import { createStore, demoStore } from "./store.js?v=20261129154140";
-import { createFlow } from "./flow.js?v=20261129154140";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261129154140";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261130033425";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261130033425";
+import { lookupIsbn, translateWord } from "./api.js?v=20261130033425";
+import { createStore, demoStore } from "./store.js?v=20261130033425";
+import { createFlow } from "./flow.js?v=20261130033425";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261130033425";
 
-const APP_VERSION = "20261129154140";
+const APP_VERSION = "20261130033425";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -464,7 +464,7 @@ function openBook(b = null) {
   const f = $("#fBook");
   f.innerHTML = `
     <div class="sheet-head"><h2>${b ? "編輯書籍資料" : "新增書籍"}</h2><button type="button" class="btn-round icon-btn" data-act="closeBook" aria-label="關閉">${icon("x")}</button></div>
-    ${b ? "" : `<div class="isbn-row"><input class="field" id="fIsbn" inputmode="numeric" autocomplete="off" placeholder="輸入 ISBN，例如 9789861371955" aria-label="ISBN"><button type="button" class="btn accent" id="lookup">${icon("search")}查詢</button></div>
+    ${b ? "" : `<div class="isbn-row"><input class="field" id="fIsbn" inputmode="numeric" autocomplete="off" placeholder="輸入 ISBN，例如 9789861371955" aria-label="ISBN"><button type="button" class="btn accent" id="lookup"></button></div>
     <p class="hint" id="isbnMsg">查不到的書也可以直接填寫下面的欄位。</p><div id="foundBox"></div>`}
     <label class="lab">書名<input class="field" id="fTitle" required value="${esc(b?.title || "")}"></label>
     <label class="lab">作者<input class="field" id="fAuthor" value="${esc(b?.author || "")}"></label>
@@ -511,11 +511,33 @@ function openBook(b = null) {
     isbn.focus();
     isbn.oninput = () => {
       const v = isbn.value.trim(), n = normIsbn(v);
-      $("#isbnMsg").textContent = !v ? "查不到的書也可以直接填寫下面的欄位。" : n ? `有效的 ISBN（${isbnRegion(n)}出版），按「查詢」自動帶入資料。` : "ISBN 格式或檢查碼不正確。";
+      $("#isbnMsg").textContent = !v ? (scanOK ? "可以掃描書背條碼，或直接輸入 ISBN。查不到的書也可以直接填寫下面的欄位。" : "查不到的書也可以直接填寫下面的欄位。")
+        : n ? `有效的 ISBN（${isbnRegion(n)}出版），按「查詢」自動帶入資料。` : "ISBN 格式或檢查碼不正確。";
+      syncLookupBtn();
     };
-    isbn.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#lookup").click(); } };
-    $("#lookup").onclick = doLookup;
+    isbn.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); doLookup(); } };
+    $("#lookup").onclick = () => (scanOK && !normIsbn(isbn.value) ? startScan() : doLookup());
+    isbn.oninput();
   }
+}
+
+// ISBN 還沒輸入完整前，按鈕是「掃描」；輸入成有效的 ISBN 後變成「查詢」。不能用相機的環境一律是「查詢」
+const scanOK = !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
+function syncLookupBtn() {
+  const btn = $("#lookup"); if (!btn) return;
+  const scan = scanOK && !normIsbn($("#fIsbn").value);
+  const html = scan ? `${icon("scan")}掃描` : `${icon("search")}查詢`;
+  if (btn.innerHTML !== html) { btn.innerHTML = html; btn.dataset.mode = scan ? "scan" : "lookup"; }
+}
+async function startScan() {
+  const msg = $("#isbnMsg"), inp = $("#fIsbn");
+  try {
+    const { scanIsbn } = await import("./scan.js?v=20261130033425");
+    const n = await scanIsbn();
+    if (!n) return inp.focus({ preventScroll: true });
+    inp.value = n; inp.oninput();
+    await doLookup();
+  } catch (e) { msg.textContent = e.message || "無法啟動掃描，請直接輸入 ISBN。"; inp.focus(); }
 }
 
 async function doLookup() {
