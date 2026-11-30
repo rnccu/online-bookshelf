@@ -115,7 +115,7 @@ svg { width: 20px; height: 20px; flex: none; }
   backdrop-filter: saturate(1.2) blur(14px); -webkit-backdrop-filter: saturate(1.2) blur(14px);
 }
 .brand { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); text-decoration: none; justify-self: start; }
-.brand-mark { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; box-shadow: var(--raise-sm); color: var(--accent); }
+.brand-mark { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--raise-sm); color: var(--accent); }
 .brand-name { font: 700 20px/1 var(--serif); letter-spacing: .06em; }
 .top-actions { justify-self: end; display: flex; align-items: center; gap: 14px; }
 #who { display: flex; align-items: center; position: relative; }
@@ -255,7 +255,7 @@ label.lab { display: grid; gap: 8px; font-size: 13px; color: var(--mute); font-w
 .composer-row .btn { margin-left: auto; }
 
 .notes { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; }
-.note { position: relative; padding: 16px 18px 16px 20px; border-radius: var(--r-md); box-shadow: var(--inset-sm); }
+.note { position: relative; padding: 18px; border-radius: var(--r-md); box-shadow: var(--inset-sm); }
 .note header { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--mute); margin-bottom: 6px; }
 .note header .pg { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 .note p { margin: 0; font: 400 16px/1.85 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
@@ -263,12 +263,12 @@ label.lab { display: grid; gap: 8px; font-size: 13px; color: var(--mute); font-w
 .note .more { position: relative; margin-top: 4px; padding: 2px 0; border: 0; background: none; font: 700 13px/1.6 var(--sans); color: var(--accent-ink, var(--accent)); cursor: pointer; }
 .note .more::after { content: ""; position: absolute; inset: -12px -10px; }
 .note .more:hover { text-decoration: underline; text-underline-offset: 3px; }
-.more-list { display: block; position: relative; margin: 14px 0 0 4px; padding: 2px 0; border: 0; background: none; font: 700 13px/1.6 var(--sans); color: var(--accent-ink, var(--accent)); cursor: pointer; min-height: 32px; }
+.more-list { display: block; position: relative; margin: 14px 0 0; padding: 2px 0; border: 0; background: none; font: 700 13px/1.6 var(--sans); color: var(--accent-ink, var(--accent)); cursor: pointer; min-height: 32px; }
 .more-list::after { content: ""; position: absolute; inset: -8px -10px; }
 .more-list:hover { text-decoration: underline; text-underline-offset: 3px; }
 .more-list:focus-visible, .note .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .cls-hint { margin-top: -10px; }
-.note .del { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .2s; box-shadow: none; background: transparent; }
+.note .del { position: absolute; top: 9px; right: 9px; opacity: 0; transition: opacity .2s; box-shadow: none; background: transparent; }
 .note:hover .del, .note .del:focus-visible { opacity: 1; }
 .empty-line { color: var(--mute); font-size: 14px; text-align: center; padding: 14px 0 4px; }
 
@@ -290,7 +290,7 @@ label.lab { display: grid; gap: 8px; font-size: 13px; color: var(--mute); font-w
 .words-head p { margin: 6px 0 0; }
 .words-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .word-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 26px; }
-.wtile { position: relative; border-radius: var(--r-lg); box-shadow: var(--raise); padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 4px; min-height: 196px; }
+.wtile { position: relative; border-radius: var(--r-lg); box-shadow: var(--raise); padding: 22px; display: flex; flex-direction: column; gap: 4px; min-height: 196px; }
 .wtile .hw b { font: 700 24px/1.25 var(--serif); overflow-wrap: anywhere; }
 .wtile .ph { color: var(--mute); font-size: 13px; }
 .wtile .zh { margin-top: 8px; font-size: 16px; font-weight: 500; }
@@ -416,7 +416,7 @@ dialog.sheet[open] { animation: pop .32s cubic-bezier(.2, .9, .25, 1.15); }
 
 .thumb { width: 52px; aspect-ratio: 2 / 3; border-radius: 3px 7px 7px 3px; overflow: hidden; flex: none; position: relative; box-shadow: 3px 5px 12px rgba(40, 46, 58, .22); display: grid; place-items: center; }
 .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.thumb span { font: 700 13px/1.1 var(--serif); padding: 4px; text-align: center; overflow: hidden; max-height: 100%; }
+.thumb span { font: 700 22px/1 var(--serif); }   /* 只放書名第一個字，避免文字貼邊被切 */
 
 /* 筆記總覽 */
 .nbook { border-radius: var(--r-lg); box-shadow: var(--raise); padding: 22px 24px; }
@@ -430,7 +430,7 @@ dialog.sheet[open] { animation: pop .32s cubic-bezier(.2, .9, .25, 1.15); }
 
 /* 書籍管理 */
 .manage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-.mrow { display: flex; align-items: center; gap: 18px; padding: 14px 20px; border-radius: var(--r-md); box-shadow: var(--raise-sm); cursor: pointer; transition: box-shadow .2s; }
+.mrow { display: flex; align-items: center; gap: 18px; padding: 16px; border-radius: var(--r-md); box-shadow: var(--raise-sm); cursor: pointer; transition: box-shadow .2s; }
 .mrow:has(input:checked) { box-shadow: var(--inset-sm); }
 .mrow .info { flex: 1; min-width: 0; }
 .mrow .info > b { display: block; font: 700 16px/1.4 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -450,7 +450,7 @@ input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 3
   .page { padding: 12px 14px 60px; }
   .search { width: 100%; }
   .nbook { padding: 18px 16px; }
-  .mrow { gap: 12px; padding: 12px 14px; }
+  .mrow { gap: 12px; padding: 14px; }
   .mrow .stat span { display: none; }
   .thumb { width: 42px; }
   .top .seg button { padding: 0 11px; }
@@ -520,3 +520,6 @@ dialog.scan video { position: absolute; inset: 0; width: 100%; height: 100%; obj
 .scan-hint { margin: 0; text-align: center; font-size: 16px; line-height: 1.6; max-width: 26em; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 .scan-cancel { min-width: 140px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .scan-frame i::after { animation: none; } }
+
+/* 筆記輸入框與下方筆記框距卡片邊緣相同，圓角一致 */
+#nText { border-radius: var(--r-md); }

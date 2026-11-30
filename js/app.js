@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261130033425";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261130033425";
-import { lookupIsbn, translateWord } from "./api.js?v=20261130033425";
-import { createStore, demoStore } from "./store.js?v=20261130033425";
-import { createFlow } from "./flow.js?v=20261130033425";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261130033425";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261130043621";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261130043621";
+import { lookupIsbn, translateWord } from "./api.js?v=20261130043621";
+import { createStore, demoStore } from "./store.js?v=20261130043621";
+import { createFlow } from "./flow.js?v=20261130043621";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261130043621";
 
-const APP_VERSION = "20261130033425";
+const APP_VERSION = "20261130043621";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -532,7 +532,7 @@ function syncLookupBtn() {
 async function startScan() {
   const msg = $("#isbnMsg"), inp = $("#fIsbn");
   try {
-    const { scanIsbn } = await import("./scan.js?v=20261130033425");
+    const { scanIsbn } = await import("./scan.js?v=20261130043621");
     const n = await scanIsbn();
     if (!n) return inp.focus({ preventScroll: true });
     inp.value = n; inp.oninput();
@@ -616,7 +616,7 @@ function renderWho() {
 /* ───────── 縮圖（筆記總覽、書籍管理共用） ───────── */
 function thumb(b) {
   const [c1, c2, fg] = pal(b);
-  return `<span class="thumb" style="background:linear-gradient(150deg,${c1},${c2});color:${fg}"><span>${esc(b.title.slice(0, 8))}</span>${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
+  return `<span class="thumb" style="background:linear-gradient(150deg,${c1},${c2});color:${fg}"><span aria-hidden="true">${esc(Array.from((b.title || "").trim())[0] || "")}</span>${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
 }
 
 /* ───────── 筆記總覽：依書籍分組 ───────── */
