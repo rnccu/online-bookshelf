@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261130043621";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261130043621";
-import { lookupIsbn, translateWord } from "./api.js?v=20261130043621";
-import { createStore, demoStore } from "./store.js?v=20261130043621";
-import { createFlow } from "./flow.js?v=20261130043621";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261130043621";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261130081745";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261130081745";
+import { lookupIsbn, translateWord } from "./api.js?v=20261130081745";
+import { createStore, demoStore } from "./store.js?v=20261130081745";
+import { createFlow } from "./flow.js?v=20261130081745";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261130081745";
 
-const APP_VERSION = "20261130043621";
+const APP_VERSION = "20261130081745";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -532,7 +532,7 @@ function syncLookupBtn() {
 async function startScan() {
   const msg = $("#isbnMsg"), inp = $("#fIsbn");
   try {
-    const { scanIsbn } = await import("./scan.js?v=20261130043621");
+    const { scanIsbn } = await import("./scan.js?v=20261130081745");
     const n = await scanIsbn();
     if (!n) return inp.focus({ preventScroll: true });
     inp.value = n; inp.oninput();

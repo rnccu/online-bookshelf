@@ -2,9 +2,9 @@
 
 把讀過、正在讀、想讀的書放上一座線上書櫃，順手記下讀到哪裡、讀到什麼。
 
-**立即使用：<https://sam-j-hsiao.github.io/online-bookshelf/>**
+**立即使用：<https://rnccu.github.io/online-bookshelf/>**
 
-不想先登入？按登入畫面的「先用範例書看看」，或直接開啟 [範例模式](https://sam-j-hsiao.github.io/online-bookshelf/#demo)，會放好 8 本範例書讓你試用。
+不想先登入？按登入畫面的「先用範例書看看」，或直接開啟 [範例模式](https://rnccu.github.io/online-bookshelf/#demo)，會放好 8 本範例書讓你試用。
 
 ## 可以做什麼
 
