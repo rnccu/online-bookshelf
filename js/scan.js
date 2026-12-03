@@ -1,6 +1,6 @@
 // 掃描書背 ISBN 條碼：用相機讀 EAN-13，只接受 978／979 開頭的 ISBN。
 // 瀏覽器內建 BarcodeDetector（Android Chrome）就直接用；Safari 等沒有的瀏覽器，載入網站內附的 zxing-wasm（約 1 MB，第一次掃描才下載）。
-import { normIsbn } from "./isbn.js?v=20261203143434";
+import { normIsbn } from "./isbn.js?v=20261203143655";
 
 const VENDOR = new URL("../vendor/barcode-detector/", import.meta.url);
 let detectorP = null;

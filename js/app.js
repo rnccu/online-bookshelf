@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261203143434";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261203143434";
-import { lookupIsbn, translateWord } from "./api.js?v=20261203143434";
-import { createStore, demoStore } from "./store.js?v=20261203143434";
-import { createFlow } from "./flow.js?v=20261203143434";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261203143434";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261203143655";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261203143655";
+import { lookupIsbn, translateWord } from "./api.js?v=20261203143655";
+import { createStore, demoStore } from "./store.js?v=20261203143655";
+import { createFlow } from "./flow.js?v=20261203143655";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261203143655";
 
-const APP_VERSION = "20261203143434";
+const APP_VERSION = "20261203143655";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -277,8 +277,9 @@ function renderDetail() {
     ${(() => { const nl = noteList((b.notes || []).slice().reverse(), NOTE_SHOW.shelf, `shelf:list:${b.id}`, n => `<li class="note"><header>${n.page ? `<span class="pg">p.${esc(n.page)}</span>` : ""}<span>${esc(n.at)}</span></header>${noteBody(n, NOTE_CLIP.shelf)}<button class="btn-round icon-btn del" data-del-note="${n.id}" aria-label="刪除這則筆記">${icon("x")}</button></li>`);
       return `<ul class="notes">${nl.html || '<li class="empty-line">還沒有筆記。</li>'}</ul>${nl.extra}${nl.btn}`; })()}
   </div>`;
+  if (sameBook && draft) $("#nText").value = draft;
+  { const nt = $("#nText"); if (nt) { nt.addEventListener("input", () => autoGrow(nt)); autoGrow(nt); } }
   if (sameBook) {
-    if (draft) $("#nText").value = draft;
     if (wDraft && $("#wIn")) $("#wIn").value = wDraft;
     if (focusId === "cur" && curDraft != null) $("#cur").value = curDraft;   // 輸入到一半的頁數不要被重繪蓋掉
     const f = focusId && document.getElementById(focusId);
@@ -292,7 +293,7 @@ function renderDetail() {
   $("#fNote").onsubmit = e => {
     e.preventDefault();
     const txt = $("#nText").value.trim(); if (!txt) return $("#nText").focus();
-    $("#nText").value = "";
+    $("#nText").value = ""; autoGrow($("#nText"));
     save(() => store.putBook(b.id, strip({ ...b, notes: [...(b.notes || []), { id: uid(), page: $("#nPage").value, text: txt, at: today() }] })), "已加入筆記");
   };
   $("#fWord")?.addEventListener("submit", e => { e.preventDefault(); lookupWord(b); });
@@ -533,7 +534,7 @@ function syncLookupBtn() {
 async function startScan() {
   const msg = $("#isbnMsg"), inp = $("#fIsbn");
   try {
-    const { scanIsbn } = await import("./scan.js?v=20261203143434");
+    const { scanIsbn } = await import("./scan.js?v=20261203143655");
     const n = await scanIsbn();
     if (!n) return inp.focus({ preventScroll: true });
     inp.value = n; inp.oninput();
@@ -619,6 +620,13 @@ function renderWho() {
   $("#account").innerHTML = u
     ? `<div class="acct-face">${face}</div><div class="acct-id"><b>${esc(u.name || "")}</b><span>${esc(u.email || "")}</span></div><button class="btn btn-sm" data-act="signout">${icon("out")}登出</button>`
     : `<div class="acct-face">${face}</div><div class="acct-id"><b>${a.mode === "demo" ? "範例模式" : "本機模式"}</b><span>資料只存在這台裝置</span></div>${a.mode === "demo" ? `<button class="btn btn-sm" data-act="exitDemo">${icon("out")}結束範例模式</button>` : ""}`;
+}
+
+// 筆記輸入框隨內容長高（最高 60vh，超過才在框內捲動）
+function autoGrow(t) {
+  if (!t) return;
+  t.style.height = "auto";
+  t.style.height = `${t.scrollHeight + 2}px`;   // +2：上下邊框
 }
 
 /* ───────── 刪除帳號 ───────── */

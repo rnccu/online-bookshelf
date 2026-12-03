@@ -241,7 +241,7 @@ svg { width: 20px; height: 20px; flex: none; }
 }
 .field::placeholder { color: var(--faint); }
 .field:focus { box-shadow: var(--inset-sm), 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
-textarea.field { min-height: 110px; resize: vertical; line-height: 1.7; }
+textarea.field { min-height: 110px; max-height: 60vh; resize: none; overflow-y: auto; line-height: 1.7; }   /* 不提供拖曳把手，改由內容自動長高 */
 .select { position: relative; display: inline-flex; }
 .select select { appearance: none; -webkit-appearance: none; border: 0; cursor: pointer; min-height: 44px; padding: 0 42px 0 18px; border-radius: 999px; background: var(--base); box-shadow: var(--raise-sm); font-size: 14px; color: var(--ink-2); max-width: 260px; text-overflow: ellipsis; }
 .select::after { content: ""; position: absolute; right: 18px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid var(--mute); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
