@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261203130542";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261203130542";
-import { lookupIsbn, translateWord } from "./api.js?v=20261203130542";
-import { createStore, demoStore } from "./store.js?v=20261203130542";
-import { createFlow } from "./flow.js?v=20261203130542";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261203130542";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261203143434";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261203143434";
+import { lookupIsbn, translateWord } from "./api.js?v=20261203143434";
+import { createStore, demoStore } from "./store.js?v=20261203143434";
+import { createFlow } from "./flow.js?v=20261203143434";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261203143434";
 
-const APP_VERSION = "20261203130542";
+const APP_VERSION = "20261203143434";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -533,7 +533,7 @@ function syncLookupBtn() {
 async function startScan() {
   const msg = $("#isbnMsg"), inp = $("#fIsbn");
   try {
-    const { scanIsbn } = await import("./scan.js?v=20261203130542");
+    const { scanIsbn } = await import("./scan.js?v=20261203143434");
     const n = await scanIsbn();
     if (!n) return inp.focus({ preventScroll: true });
     inp.value = n; inp.oninput();
@@ -595,6 +595,12 @@ $("#fBook").addEventListener("submit", async e => {
     ccl: cc?.number || "", cclMain: cMain, cclGuessed: cGuessed, lang: $("#fLang").value };
   const newId = id || "b_" + uid();
   if (!old) S.selId = newId;
+  // 新書（或改了語言、分類的書）若不在目前的書櫃或篩選裡，切過去並選中它，免得看起來像沒加成功
+  const g = shelfOf(doc), k = classOf(doc).main ?? -1;
+  if (S.group !== g || (S.filter !== "all" && S.filter !== k)) {
+    S.group = g; S.filter = "all"; S.selId = newId;
+    renderToolbar();
+  }
   dBook.close();
   await save(() => store.putBook(newId, doc), old ? "已儲存" : "已放上書櫃");
 });
