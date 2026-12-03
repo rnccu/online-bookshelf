@@ -1,6 +1,6 @@
 // 儲存層：有 Firebase 設定時用 Google 登入 + Firestore（每位使用者一個私人空間），
 // 否則退回 localStorage 本機模式。兩者提供相同介面。
-import { firebaseConfig } from "./config.js?v=20261130081745";
+import { firebaseConfig } from "./config.js?v=20261203130542";
 
 const FB = "https://www.gstatic.com/firebasejs/10.12.2";
 
@@ -78,6 +78,11 @@ async function firebaseStore(onData, onAuth) {
   const app = initializeApp(firebaseConfig);
   const a = auth.getAuth(app);
   const db = fs.getFirestore(app);
+  // 開發測試用：只有在本機網址加上 ?emu 才改連 Firebase 模擬器，正式網站不會觸發
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("emu")) {
+    auth.connectAuthEmulator(a, "http://127.0.0.1:9099", { disableWarnings: true });
+    fs.connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  }
   let uid = null, unsubs = [];
   let books = [], words = [];
 
@@ -97,13 +102,38 @@ async function firebaseStore(onData, onAuth) {
   });
 
   const need = () => { if (!uid) throw new Error("請先登入"); };
+  const Google = () => new auth.GoogleAuthProvider();
+  // 刪除帳號：先刪掉雲端所有書籍與單字（帳號刪除後就沒有權限刪資料了），再刪除登入帳號
+  async function wipeData() {
+    for (const name of ["books", "words"]) {
+      const snap = await fs.getDocs(fs.collection(db, "users", uid, name));
+      for (let i = 0; i < snap.docs.length; i += 400) {
+        const batch = fs.writeBatch(db);
+        snap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+        await batch.commit();
+      }
+    }
+  }
   const put = name => async (id, d) => { need(); await fs.setDoc(fs.doc(db, "users", uid, name, id), d); };
   const del = name => async id => { need(); await fs.deleteDoc(fs.doc(db, "users", uid, name, id)); };
   return {
     mode: "cloud",
     putBook: put("books"), delBook: del("books"),
     putWord: put("words"), delWord: del("words"),
-    signIn: () => auth.signInWithPopup(a, new auth.GoogleAuthProvider()),
-    signOut: () => auth.signOut(a)
+    signIn: () => auth.signInWithPopup(a, Google()),
+    signOut: () => auth.signOut(a),
+    /** 回傳 "done"；登入太久需要重新驗證時回傳 "reauth"（資料已刪除，帳號尚未刪除） */
+    async deleteAccount() {
+      need();
+      await wipeData();
+      try { await auth.deleteUser(a.currentUser); return "done"; }
+      catch (e) { if (e.code === "auth/requires-recent-login") return "reauth"; throw e; }
+    },
+    // 必須直接由點擊觸發，Safari 才不會擋下登入視窗
+    async reauthAndDelete() {
+      await auth.reauthenticateWithPopup(a.currentUser, Google());
+      if (uid) await wipeData();   // 重新驗證期間若又寫入資料，一併清掉
+      await auth.deleteUser(a.currentUser);
+    }
   };
 }

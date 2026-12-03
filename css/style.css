@@ -523,3 +523,8 @@ dialog.scan video { position: absolute; inset: 0; width: 100%; height: 100%; obj
 
 /* 筆記輸入框與下方筆記框距卡片邊緣相同，圓角一致 */
 #nText { border-radius: var(--r-md); }
+
+/* 書籍管理頁底部：刪除帳號 */
+.danger-zone { margin-top: 56px; padding: 22px; border-radius: var(--r-lg); box-shadow: var(--inset-sm); display: grid; gap: 8px; justify-items: start; }
+.danger-zone h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--danger); }
+.danger-zone p { margin: 0 0 8px; font-size: 14px; }

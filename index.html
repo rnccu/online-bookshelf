@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261130081745">
-<script type="module" src="js/app.js?v=20261130081745"></script>
+<link rel="stylesheet" href="css/style.css?v=20261203130542">
+<script type="module" src="js/app.js?v=20261203130542"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -98,6 +98,11 @@
       </div>
     </div>
     <ul class="manage-list" id="mList"></ul>
+    <section class="danger-zone" id="dangerZone" hidden aria-labelledby="dzTitle">
+      <h2 id="dzTitle">刪除帳號</h2>
+      <p class="muted" id="dzText">永久刪除你的所有書籍、筆記、單字和登入帳號，刪除後無法復原。</p>
+      <button class="btn danger-solid" type="button" data-act="deleteAccount" id="dzBtn">刪除帳號與所有資料</button>
+    </section>
   </section>
 </main>
 

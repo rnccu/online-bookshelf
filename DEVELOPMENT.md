@@ -83,6 +83,12 @@ python3 tools/release.py
 - 手機上新增／編輯書籍的表單為全螢幕，並依 `visualViewport` 貼齊鍵盤上方。
 - Cover flow 由 `js/flow.js` 驅動：位置是連續值，觸控板水平滑動一比一跟手，慣性結束後以彈簧（約 3% 回彈、0.3 秒停穩）吸附到最近的一本；也支援拖曳甩動、鍵盤左右鍵與底部滑桿。
 
+## 安全規則與本機測試
+
+- `firestore.rules` 只允許使用者讀寫自己的 `users/{uid}/books` 與 `users/{uid}/words`，其他路徑一律拒絕；寫入時限制欄位數、文字長度與筆記數量。修改後要到 Firebase 控制台的 Firestore「規則」分頁貼上並發布。
+- 本機測試可用 Firebase 模擬器，不會動到正式資料：啟動 `firebase emulators:start --only auth,firestore` 後，打開 `http://localhost:8000/?emu`，網站就會改連模擬器（只在 localhost 且網址帶 `?emu` 時生效）。
+- Firebase 網頁金鑰在 Google Cloud 限制為只接受 `rnccu.github.io`、`online-bookshelf-da80d.firebaseapp.com`、`online-bookshelf-da80d.web.app` 的請求。
+
 ## 資料結構（Firestore）
 
 ```

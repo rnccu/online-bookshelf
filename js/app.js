@@ -1,11 +1,11 @@
-import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261130081745";
-import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261130081745";
-import { lookupIsbn, translateWord } from "./api.js?v=20261130081745";
-import { createStore, demoStore } from "./store.js?v=20261130081745";
-import { createFlow } from "./flow.js?v=20261130081745";
-import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261130081745";
+import { normIsbn, fmtIsbn, isbnRegion } from "./isbn.js?v=20261203130542";
+import { DEWEY, parseDewey, pad3 } from "./dewey.js?v=20261203130542";
+import { lookupIsbn, translateWord } from "./api.js?v=20261203130542";
+import { createStore, demoStore } from "./store.js?v=20261203130542";
+import { createFlow } from "./flow.js?v=20261203130542";
+import { CCL, parseCcl, deweyToCcl, deweyMainToCclMain, cclMainName, cclName, shelfOf, classOf, classSortKey, subjectColors } from "./classify.js?v=20261203130542";
 
-const APP_VERSION = "20261130081745";
+const APP_VERSION = "20261203130542";
 // 開啟時比對伺服器上的版本；有新版就重新整理一次（每個版本最多一次，避免迴圈）
 fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || j.v === APP_VERSION || APP_VERSION === "dev") return;
@@ -374,7 +374,8 @@ $("#wFilter").onchange = e => { S.wFilter = e.target.value; renderWords(); };
 $("#exportBtn").onclick = () => {
   const list = S.words.filter(w => S.wFilter === "all" || w.bookId === S.wFilter);
   if (!list.length) return;
-  const cell = v => { const s = String(v ?? ""); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  // 以 = + - @ 開頭的內容在 Excel 會被當成公式執行，前面加 ' 讓它保持純文字
+  const cell = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const head = ["單字", "音標", "詞性", "中文", "英文釋義", "例句", "出處", "熟練度", "加入日期"];
   const rows = list.map(w => [w.word, w.phonetic, w.pos, w.zh, w.def, w.example, book(w.bookId)?.title || "", Math.min(3, w.score || 0), (w.at || "").slice(0, 10)]);
   const csv = "\ufeff" + [head, ...rows].map(r => r.map(cell).join(",")).join("\r\n");
@@ -532,7 +533,7 @@ function syncLookupBtn() {
 async function startScan() {
   const msg = $("#isbnMsg"), inp = $("#fIsbn");
   try {
-    const { scanIsbn } = await import("./scan.js?v=20261130081745");
+    const { scanIsbn } = await import("./scan.js?v=20261203130542");
     const n = await scanIsbn();
     if (!n) return inp.focus({ preventScroll: true });
     inp.value = n; inp.oninput();
@@ -601,6 +602,7 @@ $("#fBook").addEventListener("submit", async e => {
 /* ───────── 使用者 ───────── */
 function renderWho() {
   const w = $("#who"), a = S.auth;
+  renderDangerZone();
   $("#addBtn").disabled = !canWrite();
   if (!a || gated()) { w.innerHTML = ""; return; }
   const u = a.mode === "cloud" ? a.user : null;
@@ -611,6 +613,41 @@ function renderWho() {
   $("#account").innerHTML = u
     ? `<div class="acct-face">${face}</div><div class="acct-id"><b>${esc(u.name || "")}</b><span>${esc(u.email || "")}</span></div><button class="btn btn-sm" data-act="signout">${icon("out")}登出</button>`
     : `<div class="acct-face">${face}</div><div class="acct-id"><b>${a.mode === "demo" ? "範例模式" : "本機模式"}</b><span>資料只存在這台裝置</span></div>${a.mode === "demo" ? `<button class="btn btn-sm" data-act="exitDemo">${icon("out")}結束範例模式</button>` : ""}`;
+}
+
+/* ───────── 刪除帳號 ───────── */
+function renderDangerZone() {
+  const z = $("#dangerZone"); if (!z) return;
+  z.hidden = !(S.auth?.mode === "cloud" && S.auth.user);
+}
+async function deleteAccount() {
+  const notes = S.books.reduce((n, b) => n + (b.notes?.length || 0), 0);
+  const ok = await confirmBox("刪除帳號與所有資料？",
+    `將永久刪除 ${S.books.length} 本書、${notes} 則筆記、${S.words.length} 個單字，以及你的登入帳號。刪除後無法復原。`, "永久刪除", true);
+  if (!ok) return;
+  const btn = $("#dzBtn"); btn.disabled = true; btn.textContent = "正在刪除…";
+  try {
+    const r = await store.deleteAccount();
+    if (r === "reauth") {
+      $("#dzText").textContent = "資料已刪除。為了確認是你本人，請再登入一次 Google 帳號，就會完成刪除帳號。";
+      btn.disabled = false; btn.textContent = "重新登入並刪除帳號"; btn.dataset.act = "reauthDelete";
+      return;
+    }
+    toast("帳號與所有資料已刪除");
+  } catch (e) {
+    console.error(e); toast("刪除失敗，請稍後再試一次", true);
+    btn.disabled = false; btn.textContent = "刪除帳號與所有資料";
+  }
+}
+async function reauthDelete() {
+  const btn = $("#dzBtn");
+  try { await store.reauthAndDelete(); toast("帳號與所有資料已刪除"); }
+  catch (e) {
+    if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return;
+    console.error(e);
+    toast(e.code === "auth/user-mismatch" ? "請用同一個 Google 帳號登入" : "刪除失敗，請稍後再試一次", true);
+  }
+  btn.disabled = false;
 }
 
 /* ───────── 縮圖（筆記總覽、書籍管理共用） ───────── */
@@ -697,11 +734,12 @@ $("#mDelete").addEventListener("click", async () => {
 });
 
 // 確認視窗：回傳 true／false
-function confirmBox(title, body, ok = "移除") {
+function confirmBox(title, body, ok = "移除", safeFocus = false) {
   const d = $("#dConfirm");
   $("#cTitle").textContent = title; $("#cBody").textContent = body; $("#cOk").textContent = ok;
   d.returnValue = "";
-  d.showModal(); $("#cOk").focus();
+  d.showModal();
+  (safeFocus ? d.querySelector('[value="no"]') : $("#cOk")).focus();   // 無法復原的操作，預設焦點放在「取消」
   return new Promise(res => d.addEventListener("close", () => res(d.returnValue === "yes"), { once: true }));
 }
 
@@ -768,6 +806,8 @@ document.addEventListener("click", async e => {
   const act = t.dataset.act;
   if (act === "signin") return store.signIn?.().catch(err => toast("登入失敗：" + (err.code || err.message), true));
   if (act === "signout") return store.signOut?.();
+  if (act === "deleteAccount") return deleteAccount();
+  if (act === "reauthDelete") return reauthDelete();
   if (act === "demo") { location.hash = "demo"; location.reload(); return; }
   if (act === "exitDemo") { store.reset?.(); history.replaceState(null, "", location.pathname); location.reload(); return; }
   if (act === "add") return openBook();

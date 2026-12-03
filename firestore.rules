@@ -1,9 +1,47 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 每位使用者只能讀寫自己的 users/{uid}/... 資料
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    // 每位使用者只能讀寫自己的 users/{uid}/books 與 users/{uid}/words；其他路徑一律拒絕。
+    // 寫入時另外限制欄位數與文字長度，避免有人利用公開的設定塞入大量資料、耗盡免費額度。
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // 欄位不存在、為 null，或是長度不超過 n 的文字
+    function text(d, k, n) {
+      return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n);
+    }
+    function okId(id) {
+      return id.size() <= 64;
+    }
+
+    match /users/{uid}/books/{bookId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && okId(bookId) && validBook(request.resource.data);
+
+      function validBook(d) {
+        return d.keys().size() <= 40
+          && d.title is string && d.title.size() <= 500
+          && text(d, 'author', 500) && text(d, 'subtitle', 500)
+          && text(d, 'publisher', 300) && text(d, 'published', 50)
+          && text(d, 'isbn', 20) && text(d, 'cover', 2000)
+          && text(d, 'dewey', 50) && text(d, 'ccl', 50) && text(d, 'lang', 10)
+          && text(d, 'status', 20) && text(d, 'addedAt', 40)
+          && (!('notes' in d) || (d.notes is list && d.notes.size() <= 3000));
+      }
+    }
+
+    match /users/{uid}/words/{wordId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && okId(wordId) && validWord(request.resource.data);
+
+      function validWord(d) {
+        return d.keys().size() <= 30
+          && d.word is string && d.word.size() <= 100
+          && text(d, 'phonetic', 200) && text(d, 'pos', 200)
+          && text(d, 'zh', 2000) && text(d, 'def', 4000) && text(d, 'example', 4000)
+          && text(d, 'bookId', 64) && text(d, 'at', 40);
+      }
     }
   }
 }
